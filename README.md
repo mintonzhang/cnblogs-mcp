@@ -218,6 +218,7 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion
 |------|------|------|------|
 | `title` | string | ✅ | 博文标题 |
 | `body` | string | ✅ | 博文正文（Markdown 格式） |
+| `tags` | array | ❌ | 博文标签（1-5个字符串数组），默认 `["AI随笔"]` |
 
 **返回值：**
 

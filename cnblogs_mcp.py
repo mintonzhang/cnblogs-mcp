@@ -22,13 +22,13 @@ CNBLOGS_TOKEN = os.getenv("CNBLOGS_TOKEN", "")
 
 
 @mcp.tool()
-def create_post(title: str, body: str) -> dict:
-    """
-    发布博文到博客园
-
+def create_post(title: str, body: str, tags: list[str] = None) -> dict:
+    """发布博文到博客园
+    
     Args:
         title: 博文标题
         body: 博文内容（Markdown 格式）
+        tags: 博文标签（可选，1-5个）
 
     Returns:
         dict: 包含 success、postId、postUrl 或 error
@@ -37,8 +37,11 @@ def create_post(title: str, body: str) -> dict:
     if not CNBLOGS_TOKEN:
         return {
             "success": False,
-            "error": "未配置 CNBLOGS_TOKEN，请在 .env 文件中配置"
+            "error": "未配置 CNBLOGS_TOKEN。请在 .env 文件中设置。"
         }
+
+    # API 地址
+    url = "https://i.cnblogs.com/openapi/v1/posts"
 
     # 验证输入
     if not title or not title.strip():
@@ -60,14 +63,23 @@ def create_post(title: str, body: str) -> dict:
         "Content-Type": "application/json"
     }
 
+    # 请求体
     payload = {
-        "title": title.strip(),
-        "body": body.strip(),
-        "postType": "BlogPost",
-        "postFormat": "Markdown",
-        "isPublished": True,
-        "isAllowComments": True
+        "Title": title.strip(),
+        "Body": body.strip(),
+        "PostType": 0, # BlogPost
+        "PostFormat": 1, # Markdown
+        "IsPublished": True,
+        "IsAllowComments": True,
+        "Categories": ["AI随笔"]
     }
+    
+    if tags:
+        # 限制最多5个标签
+        payload["Tags"] = tags[:5]
+    else:
+        # 如果没有提供标签，给一个默认的
+        payload["Tags"] = ["AI随笔"]
 
     try:
         response = requests.post(
@@ -81,8 +93,9 @@ def create_post(title: str, body: str) -> dict:
             data = response.json()
             return {
                 "success": True,
-                "postId": data.get("value", {}).get("postId"),
-                "postUrl": data.get("value", {}).get("postUrl")
+                "postId": data.get("id", data.get("postId", data.get("value", {}).get("postId"))),
+                "postUrl": data.get("url", data.get("postUrl", data.get("value", {}).get("postUrl"))),
+                "raw_response": data
             }
         else:
             return {
